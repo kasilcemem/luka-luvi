@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Likya Arkeoloji Simülasyonu V5 ULTRA</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+body{
+  margin:0;
+  font-family: Arial;
+  display:flex;
+}
+
+/* SOL PANEL */
+#panel{
+  width:30%;
+  height:100vh;
+  overflow:auto;
+  background:#f4f1ea;
+  padding:15px;
+  border-right:2px solid #999;
+}
+
+h2{color:#5a3e1b}
+
+.card{
+  background:white;
+  padding:10px;
+  margin:10px 0;
+  border-left:4px solid #5a3e1b;
+  cursor:pointer;
+}
+
+button{
+  padding:8px;
+  margin:5px 0;
+}
+
+/* HARİTA */
+#map{
+  width:70%;
+  height:100vh;
+}
+
+/* POPUP */
+#popup{
+  position:fixed;
+  top:20%;
+  left:35%;
+  width:300px;
+  background:white;
+  border:2px solid #333;
+  padding:15px;
+  display:none;
+  z-index:999;
+}
+
+#inventory{
+  background:#fff;
+  padding:10px;
+  margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="panel">
+<h2>🏺 Likya Simülasyon V5</h2>
+
+<button onclick="digMode = !digMode">
+  🪓 Kazı Modu Aç/Kapat
+</button>
+
+<p><b>Durum:</b> <span id="status">Gezinme modu</span></p>
+
+<h3>🎒 Envanter</h3>
+<div id="inventory"></div>
+
+<h3>📜 Görev</h3>
+<div id="quest">
+Likya’da ilk buluntunu keşfet.
+</div>
+
+<h3>🏛️ Antik Noktalar</h3>
+<div id="list"></div>
+
+</div>
+
+<div id="map"></div>
+
+<div id="popup">
+  <h3 id="pTitle"></h3>
+  <p id="pText"></p>
+  <button onclick="closePopup()">Kapat</button>
+</div>
+
+<script>
+
+// 🗺️ HARİTA
+const map = L.map('map').setView([36.2, 29.3], 10);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  attribution:'Likya Simülasyon'
+}).addTo(map);
+
+// 🏺 ANTİK KENTLER
+const sites = [
+  {name:"Patara",lat:36.267,lng:29.314,desc:"Likya başkenti ve liman"},
+  {name:"Xanthos",lat:36.351,lng:29.318,desc:"Likya siyasi merkezi"},
+  {name:"Letoon",lat:36.331,lng:29.297,desc:"Dini merkez"},
+  {name:"Myra",lat:36.258,lng:29.985,desc:"Kaya mezarları ile ünlü"}
+];
+
+// 🎒 ENVANTER
+let inventory = [];
+
+// 🪓 KAZI MODU
+let digMode = false;
+
+// 🔥 MARKERLER
+sites.forEach(s=>{
+  let m = L.marker([s.lat,s.lng]).addTo(map)
+  .bindPopup(`<b>${s.name}</b><br>${s.desc}`);
+
+  m.on("click",()=>{
+    if(digMode){
+      digSite(s);
+    }else{
+      showInfo(s);
+    }
+  });
+});
+
+// 📜 LİSTE
+function renderList(){
+  let l = document.getElementById("list");
+  l.innerHTML = "";
+  sites.forEach(s=>{
+    l.innerHTML += `
+      <div class="card" onclick="go(${s.lat},${s.lng})">
+        <b>${s.name}</b><br>
+        <small>${s.desc}</small>
+      </div>
+    `;
+  });
+}
+renderList();
+
+// 📍 HARİTAYA GİT
+function go(lat,lng){
+  map.setView([lat,lng],13);
+}
+
+// 🧠 BİLGİ POPUP
+function showInfo(s){
+  document.getElementById("popup").style.display="block";
+  document.getElementById("pTitle").innerText=s.name;
+  document.getElementById("pText").innerText=s.desc;
+}
+
+// ❌ KAPAT
+function closePopup(){
+  document.getElementById("popup").style.display="none";
+}
+
+// 🪓 KAZI SİSTEMİ
+function digSite(site){
+
+  let artifacts = [
+    "Likya sikkesi",
+    "Seramik parçası",
+    "Mızrak ucu",
+    "Yazıt taşı",
+    "Mühür"
+  ];
+
+  let found = artifacts[Math.floor(Math.random()*artifacts.length)];
+
+  inventory.push(found);
+  updateInventory();
+
+  document.getElementById("status").innerText="Kazı yapılıyor...";
+
+  setTimeout(()=>{
+    alert("🏺 Buluntu: " + found);
+
+    document.getElementById("status").innerText="Gezinme modu";
+
+    checkQuest();
+
+  },500);
+}
+
+// 🎒 ENVANTER GÜNCELLE
+function updateInventory(){
+  let inv = document.getElementById("inventory");
+  inv.innerHTML = "";
+
+  inventory.forEach(i=>{
+    inv.innerHTML += "• " + i + "<br>";
+  });
+}
+
+// 📜 GÖREV SİSTEMİ
+function checkQuest(){
+  if(inventory.length >= 3){
+    document.getElementById("quest").innerHTML =
+      "✅ Görev tamamlandı: İlk Likya koleksiyonu oluşturuldu!";
+  }
+}
+
+// 💾 KAYDET
+window.onload = ()=>{
+  let data = localStorage.getItem("inv");
+  if(data){
+    inventory = JSON.parse(data);
+    updateInventory();
+  }
+}
+
+window.onbeforeunload = ()=>{
+  localStorage.setItem("inv", JSON.stringify(inventory));
+}
+
+</script>
+
+</body>
+</html>
